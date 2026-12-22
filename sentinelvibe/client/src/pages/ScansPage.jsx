@@ -10,13 +10,22 @@ export function ScansPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setLoading(true);
+    let active = true;
     const qs = statusFilter ? `?status=${statusFilter}` : '';
     api
       .get(`/scans${qs}`)
-      .then((d) => setScans(d.scans || []))
-      .catch((err) => setError(err.message || 'Failed to load scans.'))
-      .finally(() => setLoading(false));
+      .then((d) => {
+        if (active) setScans(d.scans || []);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load scans.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [statusFilter]);
 
   return (

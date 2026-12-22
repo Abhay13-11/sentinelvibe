@@ -20,8 +20,24 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
+    let active = true;
+    api
+      .get('/auth/me')
+      .then((data) => {
+        if (!active) return;
+        setUser(data.user);
+        if (data.csrfToken) setCsrfToken(data.csrfToken);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const register = async (payload) => {
     const data = await api.post('/auth/register', payload);
@@ -56,6 +72,7 @@ export function AuthProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
