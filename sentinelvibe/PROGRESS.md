@@ -28,7 +28,18 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - [x] React + Vite + Tailwind CSS v4 frontend shell + Swiss Tactical / Industrial Terminal theme
 - [x] Phase 1 unit & API tests passing (8/8) + client production build passing
 
-### Phase 2: Domain Verification and Scanner (`feature/phase-2-scanner`)
+### Phase 2: Domain Verification and Scanner (`feature/phase-2-scanner`) — COMPLETE
+- [x] `ssrfGuard.js` — strict IPv4/IPv6/mapped-IPv6/octal/hex/decimal/short/metadata/private blocking, DNS pre-resolution, socket IP pinning, redirect validation, prod bypass block
+- [x] `httpClient.js` — bounded HTTP/HTTPS client (timeout, max bytes, max redirects, TLS cert & protocol inspection)
+- [x] Deterministic rules: HTTP headers, cookies (with raw value redaction), CORS (nuanced wildcard vs reflection), TLS, safe public exposure checks (`.env`, `.git/HEAD`, `/backup.sql`, directory listing)
+- [x] Fixed secret redaction bug caught by Phase 2 tests (`SECRET_KEY=...`, `postgres://user:pass@`, and all `.env` key=value lines redacted)
+- [x] `dedupe.js` — stable fingerprint deduplication by `ruleId + normalized asset`
+- [x] `verificationService.js` (DNS TXT & HTTP well-known, CSPRNG hashed tokens, expiry, revocation)
+- [x] `usageService.js` (configurable quota & concurrency, attempt/success/failure tracking)
+- [x] `scanService.js` + `jobQueue.js` + `worker.js` + `/api/v1/scans` (SSE progress events, cancellation, retry, stale lease recovery)
+- [x] Phase 2 tests passing (43/43 total tests across Phases 1–2)
+
+### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
 - [ ] In progress
 
 ### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)

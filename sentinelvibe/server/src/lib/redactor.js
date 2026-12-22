@@ -10,7 +10,7 @@ const SECRET_PATTERNS = [
   { name: 'private_key', regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g },
   {
     name: 'generic_kv_secret',
-    regex: /((?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token|refresh[_-]?token|session[_-]?id|client[_-]?secret)\s*[:=]\s*["']?)([^"'\s&;,}]{4,})/gi,
+    regex: /((?:[A-Za-z0-9_]*(?:api[_-]?key|secret|password|passwd|access[_-]?token|auth[_-]?token|refresh[_-]?token|session[_-]?id|client[_-]?secret|private[_-]?key|database[_-]?url|db[_-]?pass)[A-Za-z0-9_]*)\s*[:=]\s*["']?)([^\r\n"'&;,}]+)/gi,
     replace: '$1[REDACTED]',
   },
   {
@@ -20,7 +20,7 @@ const SECRET_PATTERNS = [
   },
   {
     name: 'url_creds',
-    regex: /(https?:\/\/)([^:/\s]+):([^@/\s]+)@/gi,
+    regex: /([a-z][a-z0-9+.-]*:\/\/)([^:/\s]+):([^@/\s]+)@/gi,
     replace: '$1[REDACTED]:[REDACTED]@',
   },
 ];
