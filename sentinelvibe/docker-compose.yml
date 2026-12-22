@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sentinelvibe-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sentinelvibe}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sentinelvibe_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-sentinelvibe}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - sentinelvibe_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sentinelvibe} -d ${POSTGRES_DB:-sentinelvibe}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sentinelvibe_internal
+
+  # Optional isolated OWASP ZAP daemon (passive scanning profile only).
+  # Start with: docker compose --profile zap up -d zap
+  # Note: GEMINI_API_KEY, SESSION_SECRET, and DATABASE_URL are intentionally NOT passed here.
+  zap:
+    image: ghcr.io/zaproxy/zaproxy:stable
+    container_name: sentinelvibe-zap
+    profiles: ["zap"]
+    restart: "no"
+    command: >
+      zap.sh -daemon -host 0.0.0.0 -port 8080
+      -config api.key=${ZAP_API_KEY:-change_me_local_zap_key}
+      -config api.addrs.addr.name=.*
+      -config api.addrs.addr.regex=true
+      -config scanner.maxScanDurationInMins=2
+      -config spider.maxDuration=1
+      -config spider.maxDepth=2
+    ports:
+      - "127.0.0.1:8080:8080"
+    cpus: 1.0
+    mem_limit: 1024m
+    read_only: false
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - sentinelvibe_scanner_net
+
+volumes:
+  sentinelvibe_pgdata:
+
+networks:
+  sentinelvibe_internal:
+    driver: bridge
+  sentinelvibe_scanner_net:
+    driver: bridge
