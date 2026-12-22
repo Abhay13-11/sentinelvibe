@@ -53,7 +53,13 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - [x] `analysisService.js` — explicit `aiConsentGranted` enforcement (PRD 16.8), separate `AiAnalysis` storage (raw evidence immutable), graceful fallback
 - [x] Phase 4 mocked Gemini tests passing (53/53 total tests passing)
 
-### Phase 5: Dashboard and Reports (`feature/phase-5-dashboard`)
+### Phase 5: Dashboard and Reports (`feature/phase-5-dashboard`) — COMPLETE
+- [x] `findingService.js`, `reportService.js` (JSON + PDFKit PDF separating confirmed evidence vs advisory AI + limitations)
+- [x] Routes wired in `app.js`: `/scans`, `/findings`, `/usage`, `/admin`, `/dashboard/overview`
+- [x] React screens (Swiss Tactical / Industrial Terminal): Landing, Register, Login, Dashboard (Recharts), Projects, Project Detail (DNS TXT/HTTP verification + scan launch), Scan Progress (SSE), Vulnerability Inspector (split-pane + Copy Fix Prompt + status updates), Scan Report (comparison + PDF download), Scan History, Usage (quota bar + admin config), Settings (AI free-tier consent disclosure + delete account)
+- [x] Phase 5 end-to-end workflow test passing (54/54 total tests) + client production build passing
+
+### Phase 6: Testing and Release (`feature/phase-6-release`)
 - [ ] In progress
 
 ### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
