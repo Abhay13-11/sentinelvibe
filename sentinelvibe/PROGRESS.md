@@ -39,7 +39,13 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - [x] `scanService.js` + `jobQueue.js` + `worker.js` + `/api/v1/scans` (SSE progress events, cancellation, retry, stale lease recovery)
 - [x] Phase 2 tests passing (43/43 total tests across Phases 1–2)
 
-### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
+### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`) — COMPLETE
+- [x] `zapAdapter.js` — passive-only REST integration, active scan explicitly stopped/never invoked, bounded scope, out-of-scope alert dropping, secret redaction, graceful unavailable fallback
+- [x] `buildIsolatedScannerEnv()` — strips `GEMINI_API_KEY`, `SESSION_SECRET`, `DATABASE_URL` before spawning any external scanner
+- [x] Phase 3 tests passing against local mock ZAP daemon (47/47 total tests passing)
+- [ ] Note: Real ZAP daemon testing skipped locally because Java / Docker / OWASP ZAP are not installed on this machine
+
+### Phase 4: AI Integration (`feature/phase-4-ai`)
 - [ ] In progress
 
 ### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
