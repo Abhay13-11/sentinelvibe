@@ -32,8 +32,24 @@ export function ProjectDetailPage() {
   }, [id]);
 
   useEffect(() => {
-    loadProject();
-  }, [loadProject]);
+    let active = true;
+    api
+      .get(`/projects/${id}`)
+      .then((data) => {
+        if (!active) return;
+        setProject(data.project);
+        setTargetUrl((prev) => prev || `https://${data.project.primaryDomain}/`);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load project.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   const startVerify = async () => {
     setError('');

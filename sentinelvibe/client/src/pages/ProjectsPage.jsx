@@ -26,8 +26,22 @@ export function ProjectsPage() {
   }, []);
 
   useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
+    let active = true;
+    api
+      .get('/projects')
+      .then((data) => {
+        if (active) setProjects(data.projects || []);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load projects.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCreate = async (e) => {
     e.preventDefault();

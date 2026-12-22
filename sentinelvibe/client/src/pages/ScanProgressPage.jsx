@@ -24,12 +24,29 @@ export function ScanProgressPage() {
   }, [id]);
 
   useEffect(() => {
-    loadScan();
-  }, [loadScan]);
+    let active = true;
+    api
+      .get(`/scans/${id}`)
+      .then((data) => {
+        if (!active) return;
+        setScan(data.scan);
+        setEvents(data.scan.events || []);
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load scan.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   // Live SSE progress subscription while scan is active
+  const scanStatus = scan?.status;
   useEffect(() => {
-    if (!scan || ['COMPLETED', 'FAILED', 'CANCELLED'].includes(scan.status)) return undefined;
+    if (!scanStatus || ['COMPLETED', 'FAILED', 'CANCELLED'].includes(scanStatus)) return undefined;
     const source = new EventSource(`/api/v1/scans/${id}/events?stream=true`, { withCredentials: true });
     source.onmessage = (e) => {
       try {
@@ -50,7 +67,7 @@ export function ScanProgressPage() {
       source.close();
       clearInterval(poll);
     };
-  }, [id, scan?.status, loadScan]);
+  }, [id, scanStatus, loadScan]);
 
   const handleCancel = async () => {
     setError('');

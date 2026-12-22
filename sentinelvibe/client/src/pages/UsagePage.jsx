@@ -28,8 +28,25 @@ export function UsagePage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    Promise.all([api.get('/usage'), api.get('/usage/history')])
+      .then(([u, h]) => {
+        if (!active) return;
+        setUsage(u.usage);
+        setHistory(h.history || []);
+        setAdminQuota(String(u.usage.freeScanQuota));
+        setAdminConcurrency(String(u.usage.maxScanConcurrency));
+      })
+      .catch((err) => {
+        if (active) setError(err.message || 'Failed to load usage metrics.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleAdminSave = async (e) => {
     e.preventDefault();

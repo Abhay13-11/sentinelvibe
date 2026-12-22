@@ -59,23 +59,21 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - [x] React screens (Swiss Tactical / Industrial Terminal): Landing, Register, Login, Dashboard (Recharts), Projects, Project Detail (DNS TXT/HTTP verification + scan launch), Scan Progress (SSE), Vulnerability Inspector (split-pane + Copy Fix Prompt + status updates), Scan Report (comparison + PDF download), Scan History, Usage (quota bar + admin config), Settings (AI free-tier consent disclosure + delete account)
 - [x] Phase 5 end-to-end workflow test passing (54/54 total tests) + client production build passing
 
-### Phase 6: Testing and Release (`feature/phase-6-release`)
-- [ ] In progress
-
-### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
-- [ ] Pending
-
-### Phase 4: AI Integration (`feature/phase-4-ai`)
-- [ ] Pending
-
-### Phase 5: Dashboard and Reports (`feature/phase-5-dashboard`)
-- [ ] Pending
-
-### Phase 6: Testing and Release (`feature/phase-6-release`)
-- [ ] Pending
+### Phase 6: Testing and Release (`feature/phase-6-release`) — COMPLETE
+- [x] Security regression suite (`phase6-security-regression.test.js`): zero TS files, zero client secrets, prod env hardening, audit log redaction, HTTP well-known verification, parallel scan race/quota check, CORS & body limit check
+- [x] Backup & restore scripts (`scripts/backup-db.*`, `scripts/restore-db.*`)
+- [x] Full PRD Section 26 docs: `README.md`, `ARCHITECTURE.md`, `DATABASE.md`, `API.md`, `SECURITY.md`, `CONTRIBUTING.md`, `DEPLOYMENT.md`, `ENVIRONMENT.md`
+- [x] All 61/61 server tests passing, client production build passing, client ESLint clean (0 errors, 0 warnings)
+- [x] Dependency audit run: client 0 prod vulnerabilities; server has 5 high advisories (`prisma` 6.x → `@prisma/config` → `deepmerge-ts`/`effect`, and `zod` v3 vs v4 breaking change — documented rather than force-upgrading past Prisma 6 requirement)
 
 ### Phase 7: GitHub Security Integration
 - Skipped per requested scope.
+
+## Not Verified Live on This Machine
+- Docker Compose (`postgres` and optional `zap` containers) — Docker/WSL not installed locally.
+- Live PostgreSQL migrations/queries via `prismaStore.js` — PostgreSQL not installed locally.
+- Live OWASP ZAP passive scanning — Java/ZAP/Docker not installed locally.
+- Live Google Gemini API calls — `GEMINI_API_KEY` not set (all AI tests run with mocked Gemini responses).
 
 ## Decisions Log
 1. **Parent `.git` preserved:** Because `origin/main` already stores files under `sentinelvibe/`, we keep working with explicit `sentinelvibe/` paths instead of creating a conflicting nested repo or rewriting history.
