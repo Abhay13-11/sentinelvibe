@@ -1,0 +1,330 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum ProjectStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum VerificationMethod {
+  DNS_TXT
+  HTTP_WELL_KNOWN
+}
+
+enum ScanStatus {
+  QUEUED
+  VALIDATING
+  RUNNING
+  ANALYZING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum JobStatus {
+  PENDING
+  CLAIMED
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFORMATIONAL
+}
+
+enum Confidence {
+  CONFIRMED
+  SUSPECTED
+  POTENTIAL
+  INFORMATIONAL
+}
+
+enum FindingStatus {
+  OPEN
+  DISPUTED
+  FALSE_POSITIVE
+  RESOLVED
+}
+
+enum AnalysisStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  SKIPPED_NO_CONSENT
+  UNAVAILABLE
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String   @map("password_hash")
+  displayName      String   @map("display_name")
+  role             UserRole @default(USER)
+  emailVerified    Boolean  @default(false) @map("email_verified")
+  aiConsentGranted Boolean  @default(false) @map("ai_consent_granted")
+  aiConsentAt      DateTime? @map("ai_consent_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+  projects            Project[]
+  scans               Scan[]
+  usageRecords        UsageRecord[]
+  auditLogs           AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  revokedAt DateTime? @map("revoked_at")
+  userAgent String?   @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
+
+model Project {
+  id            String        @id @default(cuid())
+  userId        String        @map("user_id")
+  name          String
+  primaryDomain String        @map("primary_domain")
+  status        ProjectStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verifications DomainVerification[]
+  scans         Scan[]
+
+  @@unique([userId, primaryDomain])
+  @@index([userId])
+  @@map("projects")
+}
+
+model DomainVerification {
+  id                 String             @id @default(cuid())
+  projectId          String             @map("project_id")
+  verificationMethod VerificationMethod @map("verification_method")
+  tokenHash          String             @unique @map("token_hash")
+  verifiedHostname   String             @map("verified_hostname")
+  expiresAt          DateTime           @map("expires_at")
+  verifiedAt         DateTime?          @map("verified_at")
+  revokedAt          DateTime?          @map("revoked_at")
+  createdAt          DateTime           @default(now()) @map("created_at")
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([verifiedHostname])
+  @@map("domain_verifications")
+}
+
+model Scan {
+  id            String     @id @default(cuid())
+  projectId     String     @map("project_id")
+  userId        String     @map("user_id")
+  targetUrl     String     @map("target_url")
+  status        ScanStatus @default(QUEUED)
+  scanProfile   String     @default("passive_safe") @map("scan_profile")
+  aiEnabled     Boolean    @default(false) @map("ai_enabled")
+  startedAt     DateTime?  @map("started_at")
+  completedAt   DateTime?  @map("completed_at")
+  failureStage  String?    @map("failure_stage")
+  failureReason String?    @map("failure_reason")
+  cancelRequested Boolean  @default(false) @map("cancel_requested")
+  metadata      Json?
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job          ScanJob?
+  events       ScanEvent[]
+  findings     Finding[]
+  usageRecords UsageRecord[]
+
+  @@index([projectId])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@map("scans")
+}
+
+model ScanJob {
+  id          String    @id @default(cuid())
+  scanId      String    @unique @map("scan_id")
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(2) @map("max_attempts")
+  lockedAt    DateTime? @map("locked_at")
+  lockedBy    String?   @map("locked_by")
+  leaseUntil  DateTime? @map("lease_until")
+  availableAt DateTime  @default(now()) @map("available_at")
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  scan Scan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
+  @@index([leaseUntil])
+  @@map("scan_jobs")
+}
+
+model ScanEvent {
+  id        String   @id @default(cuid())
+  scanId    String   @map("scan_id")
+  stage     String
+  message   String
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  scan Scan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+
+  @@index([scanId, createdAt])
+  @@map("scan_events")
+}
+
+model Finding {
+  id              String        @id @default(cuid())
+  scanId          String        @map("scan_id")
+  ruleId          String        @map("rule_id")
+  fingerprint     String
+  title           String
+  category        String
+  severity        Severity
+  confidence      Confidence
+  asset           String
+  description     String
+  remediationHint String        @map("remediation_hint")
+  detectionMethod String        @map("detection_method")
+  status          FindingStatus @default(OPEN)
+  references      Json?
+  detectedAt      DateTime      @default(now()) @map("detected_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  scan       Scan              @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  evidence   FindingEvidence[]
+  aiAnalysis AiAnalysis?
+
+  @@unique([scanId, fingerprint])
+  @@index([scanId])
+  @@index([severity])
+  @@index([ruleId])
+  @@map("findings")
+}
+
+model FindingEvidence {
+  id           String   @id @default(cuid())
+  findingId    String   @map("finding_id")
+  evidenceType String   @map("evidence_type")
+  evidenceData Json     @map("evidence_data")
+  sourceTool   String   @map("source_tool")
+  collectedAt  DateTime @default(now()) @map("collected_at")
+
+  finding Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  @@index([findingId])
+  @@map("finding_evidence")
+}
+
+model AiAnalysis {
+  id                   String         @id @default(cuid())
+  findingId            String         @unique @map("finding_id")
+  provider             String
+  model                String
+  summary              String?
+  explanation          String?
+  impact               String?
+  remediation          Json?
+  fixPrompt            String?        @map("fix_prompt")
+  status               AnalysisStatus @default(PENDING)
+  errorCode            String?        @map("error_code")
+  createdAt            DateTime       @default(now()) @map("created_at")
+
+  finding Finding @relation(fields: [findingId], references: [id], onDelete: Cascade)
+
+  @@map("ai_analyses")
+}
+
+model UsageRecord {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  scanId    String?  @map("scan_id")
+  usageType String   @map("usage_type")
+  quantity  Int      @default(1)
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scan Scan? @relation(fields: [scanId], references: [id], onDelete: SetNull)
+
+  @@index([userId, usageType])
+  @@index([scanId])
+  @@map("usage_records")
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String?  @map("user_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model SystemConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("system_configs")
+}

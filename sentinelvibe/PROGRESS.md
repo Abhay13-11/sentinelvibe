@@ -1,0 +1,55 @@
+# SentinelVibe Progress Log
+
+Updated continuously during development across PRD Section 23, Phases 1–6 (Phase 7 skipped by scope).
+
+## Environment Check
+- Node.js: `v24.17.0`
+- npm: `12.2.3`
+- Git: `2.54.0.windows.1`
+- Docker / Docker Compose: **Not installed** on this machine
+- WSL: **Not installed** on this machine
+- Local PostgreSQL (`psql`): **Not installed**
+- Java / OWASP ZAP: **Not installed**
+- `GEMINI_API_KEY`: Not configured (Gemini calls are mocked in automated tests; user fills `.env` locally)
+
+## Git Note / Decision
+- The existing `.git` directory is at `C:/Users/singh/OneDrive/Desktop/.git` (parent folder of `sentinelvibe/`), with commit `214182a docs: add PRD and gitignore` tracking `sentinelvibe/.gitignore` and `sentinelvibe/PRD.md`, and remote `origin = https://github.com/Abhay13-11/sentinelvibe.git`.
+- Decision: Do NOT touch or reinitialize `Desktop/.git` (hard limit: no changing anything outside this repo, no force push / history rewrite). Always stage explicit paths inside `sentinelvibe/` and verify with `git diff --cached --name-only` before every commit.
+
+## Phases Status
+
+### Phase 1: Project Foundation (`feature/phase-1-foundation`) — COMPLETE
+- [x] Read `PRD.md` completely and inspect repo/git state
+- [x] Harden `.gitignore`, add `.env.example`, `docker-compose.yml`, root `package.json`, `PROGRESS.md`
+- [x] Express API server scaffold (ES Modules, Helmet, CORS, CSRF, rate limits, Pino redaction, Zod, error handling)
+- [x] Prisma 6 schema + PostgreSQL initial migration SQL (`prisma/schema.prisma`, `migration.sql`) — validated with `prisma validate` & generated client
+- [x] Auth service & routes (`/api/v1/auth/*`) with bcrypt cost 12, HttpOnly cookie sessions, reset flow, user isolation, AI consent toggle
+- [x] Project management service & routes (`/api/v1/projects/*`)
+- [x] React + Vite + Tailwind CSS v4 frontend shell + Swiss Tactical / Industrial Terminal theme
+- [x] Phase 1 unit & API tests passing (8/8) + client production build passing
+
+### Phase 2: Domain Verification and Scanner (`feature/phase-2-scanner`)
+- [ ] In progress
+
+### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
+- [ ] Pending
+
+### Phase 4: AI Integration (`feature/phase-4-ai`)
+- [ ] Pending
+
+### Phase 5: Dashboard and Reports (`feature/phase-5-dashboard`)
+- [ ] Pending
+
+### Phase 6: Testing and Release (`feature/phase-6-release`)
+- [ ] Pending
+
+### Phase 7: GitHub Security Integration
+- Skipped per requested scope.
+
+## Decisions Log
+1. **Parent `.git` preserved:** Because `origin/main` already stores files under `sentinelvibe/`, we keep working with explicit `sentinelvibe/` paths instead of creating a conflicting nested repo or rewriting history.
+2. **Prisma 6 + PostgreSQL + testable store abstraction:** All persistence targets PostgreSQL via Prisma 6 (with full SQL migration). Services accept an injectable repository/db client so Vitest tests run end-to-end logic faithfully without requiring a running Docker daemon, while also supporting real PostgreSQL when `DATABASE_URL` is available.
+3. **CSRF protection:** Double-submit cookie pattern (`sv_csrf` readable cookie paired with `x-csrf-token` header) on all state-changing cookie-authenticated requests, combined with `SameSite=Lax`, `HttpOnly`, and `Secure` (in production) session cookies.
+4. **Password reset in local dev:** No paid email provider required. Reset tokens are CSPRNG, only SHA-256 hash stored, single-use, 30-minute expiry. In production, the flow records the event and awaits a configured email transport; tokens are never logged or leaked in API responses.
+5. **AI consent (PRD 16.8):** `aiConsentGranted` defaults to `false`. The UI displays the free-tier Google data usage disclosure before enabling AI analysis. Scans always complete with deterministic findings even when AI is disabled or fails.
+6. **SSRF defense (PRD 16.1):** `ssrfGuard.js` blocks all non-HTTP/HTTPS schemes, credentials in URLs, private/loopback/link-local/CGNAT/reserved/metadata IPs (IPv4 & IPv6 including `::ffff:` mapped addresses and alternate IP notations), resolves DNS pre-flight, pins the socket IP to defeat DNS rebinding, and revalidates every redirect hop. `allowLocalTestTargets` defaults to `false` and is hard-blocked in `NODE_ENV=production`.
