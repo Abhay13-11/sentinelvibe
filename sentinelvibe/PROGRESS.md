@@ -45,7 +45,15 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - [x] Phase 3 tests passing against local mock ZAP daemon (47/47 total tests passing)
 - [ ] Note: Real ZAP daemon testing skipped locally because Java / Docker / OWASP ZAP are not installed on this machine
 
-### Phase 4: AI Integration (`feature/phase-4-ai`)
+### Phase 4: AI Integration (`feature/phase-4-ai`) — COMPLETE
+- [x] `aiProvider.js` — replaceable AI provider abstraction
+- [x] `outputSchema.js` — strict Zod validation schema rejecting unknown keys (prevents AI modifying severity/evidence)
+- [x] `promptBuilder.js` — secret/cookie/PII redaction + `<UNTRUSTED_FINDING_DATA>` prompt-injection boundary
+- [x] `geminiProvider.js` — server/worker-only REST integration reading `GEMINI_MODEL`, key passed via `x-goog-api-key` header (never URL/logs), bounded timeout & exponential backoff retry on 429/5xx
+- [x] `analysisService.js` — explicit `aiConsentGranted` enforcement (PRD 16.8), separate `AiAnalysis` storage (raw evidence immutable), graceful fallback
+- [x] Phase 4 mocked Gemini tests passing (53/53 total tests passing)
+
+### Phase 5: Dashboard and Reports (`feature/phase-5-dashboard`)
 - [ ] In progress
 
 ### Phase 3: OWASP ZAP Integration (`feature/phase-3-zap`)
