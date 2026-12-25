@@ -6,11 +6,10 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 - Node.js: `v24.17.0`
 - npm: `12.2.3`
 - Git: `2.54.0.windows.1`
-- Docker / Docker Compose: **Not installed** on this machine
-- WSL: **Not installed** on this machine
-- Local PostgreSQL (`psql`): **Not installed**
-- Java / OWASP ZAP: **Not installed**
-- `GEMINI_API_KEY`: Not configured (Gemini calls are mocked in automated tests; user fills `.env` locally)
+- Docker Desktop: `29.10.2` / Docker Compose `v5.8.1` (installed & verified using Sailor/libkrun backend)
+- Local PostgreSQL container: `postgres:16-alpine` (**healthy**, migration `20261223000000_init` applied cleanly)
+- OWASP ZAP container: `ghcr.io/zaproxy/zaproxy:stable` (**healthy**, passive scan verified against local test HTTP server)
+- `GEMINI_API_KEY`: Not configured in `.env` (Gemini calls are mocked in automated tests; user adds key to local `.env` if desired)
 
 ## Git Note / Decision
 - The existing `.git` directory is at `C:/Users/singh/OneDrive/Desktop/.git` (parent folder of `sentinelvibe/`), with commit `214182a docs: add PRD and gitignore` tracking `sentinelvibe/.gitignore` and `sentinelvibe/PRD.md`, and remote `origin = https://github.com/Abhay13-11/sentinelvibe.git`.
@@ -69,10 +68,17 @@ Updated continuously during development across PRD Section 23, Phases 1–6 (Pha
 ### Phase 7: GitHub Security Integration
 - Skipped per requested scope.
 
+## Live Docker Verification (`feature/docker-live-verification`) — COMPLETE
+- [x] Generated local gitignored `.env` with random local credentials (confirmed excluded by `.gitignore`)
+- [x] Started `sentinelvibe-postgres` (`postgres:16-alpine`) via `docker compose up -d --wait postgres` (healthy)
+- [x] Applied Prisma 6 migration `20261223000000_init/migration.sql` cleanly (`15` tables created)
+- [x] Added `server/tests/postgres-integration.test.js` (`npm --prefix server run test:integration`) — **1/1 passed** verifying `prismaStore.js`, P2002 duplicate email, `FOR UPDATE SKIP LOCKED` atomic job claiming, stale lease recovery, findings + immutable evidence + redaction, separate `ai_analyses`, IDOR isolation, PDF generation, dashboard aggregation, and `system_configs`
+- [x] Live Express server smoke test (`store: "prisma"` health, register, CSRF project create, account deletion) — passed
+- [x] Live standalone worker smoke test (`src/worker/worker.js` polling Postgres, scanning local target, 7 findings, 5 events, `COMPLETED`) — passed
+- [x] Live backup & restore verified (`scripts/backup-db.ps1` → `68,966` bytes SQL dump, sentinel row inserted, `scripts/restore-db.ps1` restored cleanly, `before_restore=1` → `after_restore=0`)
+- [x] Started `sentinelvibe-zap` (`ghcr.io/zaproxy/zaproxy:stable`), verified zero leaked `GEMINI`/`SESSION`/`DATABASE` env vars inside container, ran real `createZapAdapter` passive scan against local HTTP server → **7/7 passive alerts normalized, secret cookie redacted**
+
 ## Not Verified Live on This Machine
-- Docker Compose (`postgres` and optional `zap` containers) — Docker/WSL not installed locally.
-- Live PostgreSQL migrations/queries via `prismaStore.js` — PostgreSQL not installed locally.
-- Live OWASP ZAP passive scanning — Java/ZAP/Docker not installed locally.
 - Live Google Gemini API calls — `GEMINI_API_KEY` not set (all AI tests run with mocked Gemini responses).
 
 ## Decisions Log

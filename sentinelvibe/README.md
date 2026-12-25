@@ -62,15 +62,23 @@ PRD Section 23, **Phases 1–6** (Phase 7 GitHub repository scanning is intentio
 
 6. **Run tests & build:**
    ```powershell
-   npm test             # Server unit, SSRF, ZAP mock, AI mock, E2E & security tests
-   npm run build        # Client production build
-   npm run lint         # Client ESLint check
+   npm test                                 # 61 unit, SSRF, ZAP mock, AI mock, E2E & security tests
+   npm --prefix server run test:integration # Live PostgreSQL + Prisma 6 integration suite (requires Docker Postgres)
+   npm run build                            # Client production build
+   npm run lint                             # Client ESLint check
    ```
 
 ## Honest Verification Status
 
-- Tested & verified on this machine: all Vitest suites (using injectable `memoryStore`, local ephemeral HTTP test servers, mock ZAP REST server, mocked Gemini API), Prisma schema validation & client generation, and Vite production build.
-- **Not verified live on this machine** (tools not installed locally): Docker Compose startup, live PostgreSQL migrations/queries via `prismaStore.js`, live OWASP ZAP daemon scanning, and live Gemini API requests with a real API key.
+- **Verified live on this machine:**
+  - All 61 Vitest unit/mock/E2E/security regression tests passing
+  - `npm --prefix server run test:integration` passing against live `postgres:16-alpine` (Prisma 6 migration `20261223000000_init`, `FOR UPDATE SKIP LOCKED` atomic claiming, stale lease recovery, findings/evidence/AI/PDF/IDOR)
+  - Live Express API server (`store: "prisma"`) and standalone `worker.js` smoke tests against PostgreSQL
+  - Live `scripts/backup-db.ps1` and `scripts/restore-db.ps1` backup/restore cycle
+  - Live `sentinelvibe-zap` (`ghcr.io/zaproxy/zaproxy:stable`) isolated passive scan (zero app secrets in container env, 7 real passive alerts normalized, cookie secret redacted)
+  - Client ESLint (0 errors, 0 warnings) and Vite production build
+- **Not verified live on this machine:**
+  - Live Google Gemini API calls — `GEMINI_API_KEY` is blank in `.env` (Gemini is mocked in automated tests; add your Google AI Studio key to `.env` to enable live explanations)
 
 ## Security & Product Limitations
 
